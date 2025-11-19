@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Monitoreo de Cementera "El Sol"</title>
+    <style>
+        /* Estilos generales */
+        body { 
+            font-family: Arial, sans-serif; 
+            background-color: #e8f0f2; /* Fondo suave */
+            color: #333; 
+            margin: 0;
+            padding: 0;
+        }
+        
+        .container {
+            text-align: center;
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 20px;
+            background-color: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            font-size: 2em;
+            color: #333;
+            margin-bottom: 0.5em;
+        }
+
+        /* Reloj */
+        #current_time {
+            font-size: 1.8em;
+            color: #555;
+            background: #e0e7ff;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            display: inline-block;
+        }
+
+        /* Botón de descarga */
+        .download-btn {
+            margin-top: 20px;
+            padding: 10px 20px;
+            background-color: #5a9e6f; /* Color profesional */
+            border: 1px solid #4b8a5c;
+            color: white;
+            border-radius: 5px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        .download-btn:hover {
+            background-color: #4b8a5c;
+        }
+
+        /* Tarjetas de datos */
+        .sensor-data {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .data-card {
+            width: 200px;
+            padding: 15px;
+            background-color: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .data-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .data-title {
+            font-size: 1.2em;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        .data-value {
+            font-size: 2em;
+        }
+
+        .normal { color: #4caf50; } /* Color verde para valores normales */
+        .alert { color: #f44336; }  /* Color rojo para valores de peligro */
+
+        /* Gráficos en formato 2x2 */
+        .charts {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .chart-container {
+            background: #ffffff;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Centrado del último gráfico */
+        .chart-center {
+            grid-column: 1 / -1;
+            width: 50%;
+            margin: auto;
+        }
+
+        /* Modal para gráficos en pantalla completa */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        .modal-content {
+            position: relative;
+            width: 90%;
+            max-width: 800px;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            font-size: 1.5em;
+            cursor: pointer;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Panel de Monitoreo de Cementera "El Sol"</h1>
+        
+        <div id="current_time">00:00:00</div>
+
+        <!-- Alerta particulas en el aire 
+        <div id="alert" class="alert-message" style="display: none; padding: 15px; margin: 15px 0; background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; border-radius: 5px;">
+            <strong>ALERTA:</strong> <span id="alert-message"></span>
+        </div>-->
+        
+        <!-- Tarjetas de datos con eventos de clic -->
+        <div class="sensor-data">
+            <div class="data-card" onclick="openModal('dustChart')">
+                <div class="data-title">Partículas en el Aire</div>
+                <div id="dust_level" class="data-value"></div>
+                <div>μg/m³</div>
+            </div>
+            <div class="data-card" onclick="openModal('phChart')">
+                <div class="data-title">pH del Agua</div>
+                <div id="ph_level" class="data-value"></div>
+            </div>
+            <div class="data-card" onclick="openModal('noiseChart')">
+                <div class="data-title">Nivel de Ruido</div>
+                <div id="noise_level" class="data-value"></div>
+                <div>dB</div>
+            </div>
+            <div class="data-card" onclick="openModal('co2Chart')">
+                <div class="data-title">Nivel de CO₂</div>
+                <div id="co2_level" class="data-value"></div>
+                <div>ppm</div>
+            </div>
+            <div class="data-card" onclick="openModal('noxChart')">
+                <div class="data-title">Nivel de NOx</div>
+                <div id="nox_level" class="data-value"></div>
+                <div>μg/m³</div>
+            </div>
+        </div>
+
+        <button class="download-btn" onclick="downloadCSV()">Descargar Datos en CSV</button>
+
+        <!-- Contenedor de gráficos en formato 2x2 -->
+        <div class="charts">
+            <div class="chart-container">
+                <canvas id="dustChart"></canvas>
+            </div>
+            <div class="chart-container">
+                <canvas id="phChart"></canvas>
+            </div>
+            <div class="chart-container">
+                <canvas id="noiseChart"></canvas>
+            </div>
+            <div class="chart-container">
+                <canvas id="co2Chart"></canvas>
+            </div>
+            <div class="chart-container chart-center">
+                <canvas id="noxChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Alerta -->
+    <div id="alertModal" class="modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.8); align-items: center; justify-content: center; z-index: 10;">
+        <div class="modal-content" style="position: relative; width: 90%; max-width: 500px; background-color: #fff; padding: 20px; border-radius: 10px; text-align: center;">
+            <span class="modal-close" onclick="closeAlertModal()" style="position: absolute; top: 10px; right: 20px; font-size: 1.5em; cursor: pointer; color: #333;">&times;</span>
+            <h2 style="color: #d9534f;">⚠️ Alerta de Calidad del Aire</h2>
+            <p id="alertModalMessage" style="font-size: 1.2em; color: #333;">Nivel peligroso de partículas detectado. Se recomienda usar mascarillas y limitar la exposición al aire libre.</p>
+            <button onclick="closeAlertModal()" style="margin-top: 20px; padding: 10px 20px; background-color: #d9534f; color: white; border: none; border-radius: 5px; cursor: pointer;">Cerrar</button>
+        </div>
+    </div>
+
+
+    <!-- Modal para mostrar gráficos en pantalla completa -->
+    <div id="modal" class="modal" onclick="closeModal()">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeModal()">&times;</span>
+            <canvas id="modalChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Chart.js desde CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        let activeModalChart = null;
+        let modalChartInstance = null;
+        let sensorData = [];
+
+        // Funciones para abrir y cerrar el modal
+        function openModal(chartId) {
+            activeModalChart = chartId;
+            const modal = document.getElementById('modal');
+            const modalChartCtx = document.getElementById('modalChart').getContext('2d');
+            modal.style.display = 'flex';
+
+            if (modalChartInstance) {
+                modalChartInstance.destroy();
+            }
+
+            const originalChart = Chart.getChart(chartId);
+            modalChartInstance = new Chart(modalChartCtx, {
+                type: originalChart.config.type,
+                data: {
+                    labels: originalChart.data.labels,
+                    datasets: originalChart.data.datasets.map(ds => ({
+                        ...ds,
+                        data: [...ds.data]
+                    }))
+                },
+                options: {
+                    ...originalChart.config.options,
+                    animation: false
+                }
+            });
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('modal');
+            modal.style.display = 'none';
+            activeModalChart = null;
+            if (modalChartInstance) {
+                modalChartInstance.destroy();
+            }
+        }
+
+        // Función para abrir el modal de alerta
+        function openAlertModal(message) {
+            const alertModal = document.getElementById('alertModal');
+            const alertModalMessage = document.getElementById('alertModalMessage');
+            alertModalMessage.textContent = message;
+            alertModal.style.display = 'flex'; // Muestra el modal
+        }
+
+        // Función para cerrar el modal de alerta
+        function closeAlertModal() {
+            const alertModal = document.getElementById('alertModal');
+            alertModal.style.display = 'none'; // Oculta el modal
+        }
+
+        const chartsConfig = {
+            dustChart: { ctx: 'dustChart', data: [], label: 'Partículas en el Aire (μg/m³)', color: 'blue', limit: 50, minY: 0, maxY: 70 },
+            phChart: { ctx: 'phChart', data: [], label: 'pH del Agua', color: 'green', limit: [6.5, 8.5], minY: 5, maxY: 10 },
+            noiseChart: { ctx: 'noiseChart', data: [], label: 'Nivel de Ruido (dB)', color: 'purple', limit: 70, minY: 0, maxY: 100 },
+            co2Chart: { ctx: 'co2Chart', data: [], label: 'Nivel de CO₂ (ppm)', color: 'orange', limit: 1000, minY: 0, maxY: 1500 },
+            noxChart: { ctx: 'noxChart', data: [], label: 'Nivel de NOx (μg/m³)', color: 'teal', limit: 40, minY: 0, maxY: 70 }
+        };
+
+        Object.keys(chartsConfig).forEach(key => {
+            const config = chartsConfig[key];
+            config.chart = new Chart(document.getElementById(config.ctx).getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: Array(20).fill(''),
+                    datasets: [ 
+                        {
+                            label: config.label,
+                            data: config.data,
+                            borderColor: config.color,
+                            fill: false,
+                            borderWidth: 2
+                        }, ...(config.limit instanceof Array ? [
+                        {
+                            label: 'Límite de Peligro Inferior',
+                            data: Array(20).fill(config.limit[0]),
+                            borderColor: 'red',
+                            borderDash: [10, 5],
+                            fill: false,
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Límite de Peligro Superior',
+                            data: Array(20).fill(config.limit[1]),
+                            borderColor: 'red',
+                            borderDash: [10, 5],
+                            fill: false,
+                            borderWidth: 2
+                        }
+                    ] : [{
+                        label: 'Límite de Peligro',
+                        data: Array(20).fill(config.limit),
+                        borderColor: 'red',
+                        borderDash: [10, 5],
+                        fill: false,
+                        borderWidth: 2
+                    }])]
+                },
+                options: { scales: { y: { min: config.minY, max: config.maxY } } }
+            });
+        });
+
+        function updateSensorData() {
+            fetch('/sensor-data')
+                .then(response => response.json())
+                .then(data => {
+                    updateChart('dustChart', data.dust_level);
+                    updateChart('phChart', data.ph_level);
+                    updateChart('noiseChart', data.noise_level);
+                    updateChart('co2Chart', data.co2_level);
+                    updateChart('noxChart', data.nox_level);
+
+                    setTextColor('dust_level', data.dust_level, chartsConfig.dustChart.limit);
+                    setTextColor('ph_level', data.ph_level, chartsConfig.phChart.limit);
+                    setTextColor('noise_level', data.noise_level, chartsConfig.noiseChart.limit);
+                    setTextColor('co2_level', data.co2_level, chartsConfig.co2Chart.limit);
+                    setTextColor('nox_level', data.nox_level, chartsConfig.noxChart.limit);
+
+                    document.getElementById('current_time').textContent = data.current_time;
+                    document.getElementById('dust_level').textContent = data.dust_level;
+                    document.getElementById('ph_level').textContent = data.ph_level;
+                    document.getElementById('noise_level').textContent = data.noise_level;
+                    document.getElementById('co2_level').textContent = data.co2_level;
+                    document.getElementById('nox_level').textContent = data.nox_level;
+
+                    // Guardar datos para CSV
+                    sensorData.push({
+                        time: data.current_time,
+                        dust: data.dust_level,
+                        ph: data.ph_level,
+                        noise: data.noise_level,
+                        co2: data.co2_level,
+                        nox: data.nox_level
+                    });
+                    
+                    if (activeModalChart && modalChartInstance) {
+                        const activeConfig = chartsConfig[activeModalChart];
+                        modalChartInstance.data.datasets[0].data = [...activeConfig.data];
+                        modalChartInstance.update();
+                    }
+
+                    // Verificar si el nivel de partículas es peligroso
+                    if (data.dust_alert) {
+                        openAlertModal(data.alert_message); 
+                    }
+         
+                    /*
+                    const alertBox = document.getElementById('alert');
+                    const alertMessage = document.getElementById('alert-message');
+                    if (data.dust_alert) {
+                        alertBox.style.display = 'block';
+                        alertMessage.textContent = data.alert_message;
+                    } else {
+                        alertBox.style.display = 'none';
+                    }
+                    */ 
+
+                })
+                .catch(error => console.error("Error al obtener datos del sensor:", error));
+        }
+
+        function updateChart(chartId, value) {
+            const config = chartsConfig[chartId];
+            if (config.data.length >= 20) config.data.shift();
+            config.data.push(value);
+            config.chart.update();
+        }
+
+        function setTextColor(elementId, value, limit) {
+            const element = document.getElementById(elementId);
+            const isWithinLimit = Array.isArray(limit) ? value >= limit[0] && value <= limit[1] : value <= limit;
+            element.className = isWithinLimit ? 'normal' : 'alert';
+        }
+
+        function downloadCSV() {
+            const csvContent = "data:text/csv;charset=utf-8,"
+                + "Hora,Partículas en el Aire (μg/m³),pH del Agua,Nivel de Ruido (dB),Nivel de CO₂ (ppm),Nivel de NOx (μg/m³)\n"
+                + sensorData.map(d => `${d.time},${d.dust},${d.ph},${d.noise},${d.co2},${d.nox}`).join("\n");
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "datos_monitoreo.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        setInterval(updateSensorData, 1500);
+    </script>
+</body>
+</html>
